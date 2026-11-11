@@ -23,6 +23,7 @@ import {
   waitForCustomFieldSettings,
   moveTaskToSectionPosition,
   getUserByEmail,
+  getPortfolioItems,
 } from './_asanaHelper.js';
 
 export const config = { api: { bodyParser: true } };
@@ -33,13 +34,23 @@ export const config = { api: { bodyParser: true } };
  * Llamado por csm-audit (nunca directamente por el navegador) con un
  * header `Authorization: Bearer <CSM_AUDIT_SHARED_SECRET>`.
  *
- *   POST ?action=create            — duplica la plantilla CSM, crea
- *                                     secciones/tareas por iniciativa,
- *                                     setea custom fields y registra el
- *                                     mapping + webhook de seguimiento.
- *   GET  ?action=status-updates    — historial de status updates de un
- *                                     proyecto (espejo escrito por
- *                                     onboarding-sync.js).
+ *   POST ?action=create              — duplica la plantilla CSM, crea
+ *                                       secciones/tareas por iniciativa,
+ *                                       setea custom fields y registra el
+ *                                       mapping + webhook de seguimiento.
+ *   GET  ?action=status-updates      — historial de status updates de un
+ *                                       proyecto (espejo escrito por
+ *                                       onboarding-sync.js).
+ *   GET  ?action=list-client-projects — proyectos del portfolio PROPIO del
+ *                                       cliente (sub-portfolio de
+ *                                       "Clientes", resuelto por atom_id o
+ *                                       company_record_id) — para elegir
+ *                                       actualizar uno existente en vez de
+ *                                       crear otro. Agregado 2026-11 para el
+ *                                       Copilot de csm-audit.
+ *   POST ?action=add-task            — agrega una tarea a un proyecto YA
+ *                                       EXISTENTE (no crea proyecto). Mismo
+ *                                       pedido.
  */
 export default async function handler(req, res) {
   const expected = process.env.CSM_AUDIT_SHARED_SECRET;
@@ -59,7 +70,72 @@ export default async function handler(req, res) {
   if (action === 'create' && req.method === 'POST') {
     return handleCreate(req, res);
   }
+  if (action === 'list-client-projects' && req.method === 'GET') {
+    return handleListClientProjects(req, res);
+  }
+  if (action === 'add-task' && req.method === 'POST') {
+    return handleAddTask(req, res);
+  }
   return res.status(400).json({ error: 'Unknown action or wrong method' });
+}
+
+/**
+ * GET ?action=list-client-projects&atom_id=...&company_record_id=... —
+ * resuelve el portfolio PROPIO del cliente (mismo camino que el paso 5 de
+ * handleCreate) y lista los proyectos que ya tiene dentro, para que
+ * csm-audit pueda ofrecer "actualizar uno existente" en vez de crear otro
+ * siempre. Devuelve `projects: []` (no 404) si el cliente todavía no tiene
+ * portfolio — es un caso válido, no un error.
+ */
+async function handleListClientProjects(req, res) {
+  const atomId = req.query?.atom_id || null;
+  const companyRecordId = req.query?.company_record_id || null;
+  if (!atomId && !companyRecordId) {
+    return res.status(400).json({ error: 'atom_id o company_record_id es requerido' });
+  }
+
+  try {
+    const clientPortfolio = await findClientPortfolio(
+      CSM_PROJECT.clientes_portfolio_gid,
+      { atomId, attioCompanyId: companyRecordId },
+      CSM_PROJECT.fields,
+    );
+    if (!clientPortfolio) {
+      return res.status(200).json({ client_portfolio: null, projects: [] });
+    }
+
+    const items = await getPortfolioItems(clientPortfolio.gid, 'name,resource_type,permalink_url,created_at');
+    const projects = items
+      .filter((it) => it.resource_type === 'project')
+      .map((p) => ({ gid: p.gid, name: p.name, url: p.permalink_url, created_at: p.created_at }));
+
+    return res.status(200).json({
+      client_portfolio: { gid: clientPortfolio.gid, name: clientPortfolio.name, url: `https://app.asana.com/0/portfolio/${clientPortfolio.gid}` },
+      projects,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+}
+
+/**
+ * POST ?action=add-task { project_gid, name, notes? } — agrega una tarea a
+ * un proyecto que YA existe (a diferencia de handleCreate, que siempre
+ * duplica una plantilla nueva). No toca secciones ni custom fields —
+ * una tarea suelta en el proyecto, igual que crearla a mano desde Asana.
+ */
+async function handleAddTask(req, res) {
+  const body = req.body || {};
+  const { project_gid, name, notes } = body;
+  if (!project_gid || !name) {
+    return res.status(400).json({ error: 'project_gid y name son requeridos' });
+  }
+  try {
+    const task = await createTask(project_gid, { name, notes: notes || '' });
+    return res.status(200).json({ task_gid: task.gid, task_url: `https://app.asana.com/0/${project_gid}/${task.gid}` });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
 }
 
 /**
