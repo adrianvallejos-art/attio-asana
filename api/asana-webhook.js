@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { getRawBody } from './_rawBody.js';
 
 const ATTIO_ONB_FIELD = 'Attio ONB ID'; // Custom field name in Asana
 
@@ -16,9 +17,21 @@ const ATTIO_ONB_FIELD = 'Attio ONB ID'; // Custom field name in Asana
  * custom field. If found, creates the mapping automatically.
  * If not found, skips silently without breaking the operation.
  */
-export const config = { api: { bodyParser: true } };
+// bodyParser disabled: X-Hook-Signature is an HMAC of the exact raw request
+// bytes, so we need those bytes before anything re-serializes the JSON.
+export const config = { api: { bodyParser: false } };
+
+function timingSafeEqualStr(a, b) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
 
 export default async function handler(req, res) {
+  const rawBody = await getRawBody(req);
+  let body = {};
+  try { body = rawBody ? JSON.parse(rawBody) : {}; } catch { body = {}; }
+
   // ── 1. Asana Webhook Handshake ──────────────────────────────────
   const hookSecret = req.headers['x-hook-secret'];
   if (hookSecret) {
@@ -27,12 +40,13 @@ export default async function handler(req, res) {
 
     try {
       const supabase = getSupabase();
-      if (req.body?.data?.resource) {
+      if (body?.data?.resource) {
         await supabase.from('asana_webhook_subs').upsert(
           {
-            asana_project_gid: String(req.body.data.resource),
-            webhook_gid: req.body.data.gid || 'pending',
+            asana_project_gid: String(body.data.resource),
+            webhook_gid: body.data.gid || 'pending',
             x_hook_secret: hookSecret,
+            active: true,
           },
           { onConflict: 'webhook_gid' }
         );
@@ -49,13 +63,39 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Signature check skipped: Asana uses a per-webhook x_hook_secret (from handshake),
-  // not a global secret. Real protection comes from onboarding_mapping lookup — only
-  // projects in our mapping get processed.
+  const { events } = body || {};
 
+  // Find the project this delivery is for (Asana sends one delivery per
+  // registered webhook, so every event in it shares the same project/secret),
+  // then verify X-Hook-Signature = HMAC-SHA256(raw body, that project's
+  // x_hook_secret) BEFORE touching the database or Attio. A delivery whose
+  // signature we can't verify is rejected, not silently skipped.
+  const signature = req.headers['x-hook-signature'];
+  const firstProjectGid = (events || []).map((e) => e.parent?.gid || e.resource?.gid).find(Boolean);
+
+  if (!signature || !firstProjectGid) {
+    return res.status(401).json({ error: 'Missing signature or project reference' });
+  }
+
+  const supabaseForAuth = getSupabase();
+  const { data: subs } = await supabaseForAuth
+    .from('asana_webhook_subs')
+    .select('x_hook_secret')
+    .eq('asana_project_gid', firstProjectGid)
+    .not('x_hook_secret', 'is', null);
+
+  const candidateSecrets = (subs || []).map((s) => s.x_hook_secret).filter(Boolean);
+  const verified = candidateSecrets.some((secret) => {
+    const expected = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+    return timingSafeEqualStr(expected, signature);
+  });
+
+  if (!verified) {
+    console.warn(`[asana-webhook] Signature verification failed for project ${firstProjectGid}`);
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
 
   // ── 3. Process Events ───────────────────────────────────────────
-  const { events } = req.body || {};
   if (!events || events.length === 0) {
     return res.status(200).json({ message: 'No events' });
   }

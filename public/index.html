@@ -557,6 +557,33 @@
 
 <script>
   const API = '';  // same origin
+
+  // This dashboard has no login of its own — dashboard-data,
+  // update-project-fields and attio-notes now require this shared secret
+  // (set the same value as DASHBOARD_API_SECRET in Vercel). Prompted once
+  // per tab, kept in sessionStorage so a reload doesn't ask again.
+  function dashboardAuthHeaders() {
+    let secret = sessionStorage.getItem('dashboardApiSecret');
+    if (!secret) {
+      secret = prompt('Clave de acceso al dashboard:') || '';
+      sessionStorage.setItem('dashboardApiSecret', secret);
+    }
+    return { Authorization: `Bearer ${secret}` };
+  }
+
+  async function authedFetch(url, opts = {}) {
+    const res = await fetch(url, {
+      ...opts,
+      headers: { ...(opts.headers || {}), ...dashboardAuthHeaders() },
+    });
+    if (res.status === 401) {
+      // Wrong/stale secret — forget it so the next call re-prompts instead
+      // of silently failing every request for the rest of the tab session.
+      sessionStorage.removeItem('dashboardApiSecret');
+    }
+    return res;
+  }
+
   let allProjects = [];
   let currentFilter = 'all';
   let currentWorkStatus = 'active';
@@ -616,7 +643,7 @@
     btn.textContent = '↻ Cargando...';
 
     try {
-      const res = await fetch(`${API}/api/dashboard-data`);
+      const res = await authedFetch(`${API}/api/dashboard-data`);
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || 'Error desconocido');
@@ -958,7 +985,7 @@
 
     showToast('Guardando en Asana...', '');
     try {
-      const res = await fetch('/api/update-project-fields', {
+      const res = await authedFetch('/api/update-project-fields', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -988,7 +1015,7 @@
     container.innerHTML = '<div style="color:#4a5568;font-size:12px;">Cargando notas...</div>';
 
     try {
-      const res = await fetch(`/api/attio-notes?attio_record_id=${attioId}`);
+      const res = await authedFetch(`/api/attio-notes?attio_record_id=${attioId}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
@@ -1016,7 +1043,7 @@
   async function deleteNote(noteId, gid, attioId) {
     if (!confirm('¿Eliminar esta nota de Attio? Esta acción no se puede deshacer.')) return;
     try {
-      const res = await fetch('/api/attio-notes', {
+      const res = await authedFetch('/api/attio-notes', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ note_id: noteId }),

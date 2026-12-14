@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual } from 'crypto';
 import { CSM_PROJECT } from '../config/onboarding-config.js';
 import {
   duplicateProject,
@@ -55,7 +56,9 @@ export const config = { api: { bodyParser: true } };
 export default async function handler(req, res) {
   const expected = process.env.CSM_AUDIT_SHARED_SECRET;
   const got = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!expected || got !== expected) {
+  const gotBuf = Buffer.from(got);
+  const expectedBuf = Buffer.from(expected || '');
+  if (!expected || gotBuf.length !== expectedBuf.length || !timingSafeEqual(gotBuf, expectedBuf)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
