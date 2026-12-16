@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { updateProjectCustomFields, createWebhook } from './_asanaHelper.js';
+import { requireDashboardAuth } from './_requireDashboardAuth.js';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -18,8 +19,8 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
  *   attio_onb_id       — new value (optional)
  */
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!requireDashboardAuth(req, res)) return;
 
   const { asana_project_gid, field_gids = {}, atom_id, attio_company_id, attio_onb_id } = req.body || {};
   if (!asana_project_gid) return res.status(400).json({ error: 'asana_project_gid required' });
@@ -45,7 +46,7 @@ export default async function handler(req, res) {
   // ── 2. If valid ONB ID → upsert mapping + webhook ───────────────
   const validOnbId = attio_onb_id && UUID_RE.test(attio_onb_id) ? attio_onb_id : null;
   if (validOnbId) {
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
     await supabase.from('onboarding_mapping').upsert(
       { asana_project_gid, attio_record_id: validOnbId, team: 'onboarding', active: true },

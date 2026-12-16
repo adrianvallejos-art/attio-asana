@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto';
 import { runPortfolioReconcile } from '../lib/portfolioReconcile.js';
 
 /**
@@ -17,8 +18,12 @@ import { runPortfolioReconcile } from '../lib/portfolioReconcile.js';
  * días en ponerse al día; después cada corrida diaria es rápida porque hay
  * poco que cambió desde la anterior.
  *
- * Query params (para correrlo manual desde el navegador/curl, ej. para
- * probar con --dry-run antes de confiar en el cron):
+ * Requiere `Authorization: Bearer $CRON_SECRET` (igual que daily-reconcile.js)
+ * — Vercel Cron lo manda solo; a mano es
+ *   curl ".../api/daily-portfolio-reconcile?dryRun=true" -H "Authorization: Bearer $CRON_SECRET"
+ *
+ * Query params (para correrlo manual, ej. para probar con --dry-run antes de
+ * confiar en el cron):
  *   ?dryRun=true        — no escribe nada, solo loguea qué haría
  *   ?atomId=XXX          — limita a un solo cliente por Atom ID
  *   ?attioId=UUID         — limita a un solo cliente por Attio Company ID
@@ -31,9 +36,16 @@ export const config = { api: { bodyParser: false }, maxDuration: 60 };
 const DEADLINE_BUDGET_MS = 50_000;
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.authorization || '';
+  const gotBuf = Buffer.from(authHeader);
+  const expectedBuf = Buffer.from(`Bearer ${cronSecret || ''}`);
+  if (!cronSecret || gotBuf.length !== expectedBuf.length || !timingSafeEqual(gotBuf, expectedBuf)) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const dryRun       = req.query?.dryRun === 'true';

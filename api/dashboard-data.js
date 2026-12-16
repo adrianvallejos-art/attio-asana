@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { requireDashboardAuth } from './_requireDashboardAuth.js';
 
 const ONBOARDING_TEAM_GID = '1204050191559311';
 const ATTIO_ONB_FIELD = 'Attio ONB ID';
@@ -18,8 +19,7 @@ const PORTFOLIOS = [
  */
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!requireDashboardAuth(req, res)) return;
 
   const token = process.env.ASANA_ACCESS_TOKEN;
   if (!token) return res.status(500).json({ error: 'ASANA_ACCESS_TOKEN not set' });
@@ -219,5 +219,5 @@ export default async function handler(req, res) {
 }
 
 function getSupabase() {
-  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }

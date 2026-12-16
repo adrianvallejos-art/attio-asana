@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual } from 'crypto';
 
 const ATTIO_ONB_FIELD = 'Attio ONB ID';
 const PROJECT_OPT_FIELDS =
@@ -17,17 +18,25 @@ const LOOKBACK_DAYS = 7;
  * Reconciliación diaria: detecta status updates de Asana que no tienen
  * un sync_event completado y los procesa.
  *
- * Diseñado para ejecutarse una vez al día vía Vercel cron.
- * También se puede disparar manualmente desde el dashboard.
+ * Diseñado para ejecutarse una vez al día vía Vercel cron (que manda
+ * `Authorization: Bearer $CRON_SECRET` solo). Para correrlo a mano:
+ *   curl -X GET https://.../api/daily-reconcile -H "Authorization: Bearer $CRON_SECRET"
  *
  * Retorna un resumen de qué proyectos se revisaron y cuáles generaron notas.
  */
 export const config = { api: { bodyParser: true }, maxDuration: 60 };
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.authorization || '';
+  const gotBuf = Buffer.from(authHeader);
+  const expectedBuf = Buffer.from(`Bearer ${cronSecret || ''}`);
+  if (!cronSecret || gotBuf.length !== expectedBuf.length || !timingSafeEqual(gotBuf, expectedBuf)) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const token = process.env.ASANA_ACCESS_TOKEN;
@@ -189,5 +198,5 @@ function getOrigin(req) {
 }
 
 function getSupabase() {
-  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }

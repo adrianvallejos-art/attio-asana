@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual, createHmac } from 'crypto';
 import { ASANA, ATTIO } from '../config/onboarding-config.js';
 import { getAttioRecord, getAttioAssociation } from './_attioHelper.js';
+import { getRawBody } from './_rawBody.js';
 import {
   duplicateProject,
   pollJob,
@@ -13,7 +15,20 @@ import {
   createWebhook,
 } from './_asanaHelper.js';
 
-export const config = { api: { bodyParser: true } };
+// bodyParser disabled: Attio-Signature is an HMAC of the exact raw request
+// bytes (hex of HMAC-SHA256(body, webhook_secret) — see
+// https://docs.attio.com/rest-api/guides/webhooks), so we need those bytes
+// before anything re-serializes the JSON.
+export const config = { api: { bodyParser: false } };
+
+function verifyAttioSignature(rawBody, signatureHeader) {
+  const secret = process.env.ATTIO_WEBHOOK_SECRET;
+  if (!secret || !signatureHeader) return false;
+  const expected = createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signatureHeader);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 /**
  * POST /api/attio-onboarding-webhook
@@ -35,7 +50,15 @@ export const config = { api: { bodyParser: true } };
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const body = req.body;
+  const rawBody = await getRawBody(req);
+  const signature = req.headers['attio-signature'] || req.headers['x-attio-signature'];
+  if (!verifyAttioSignature(rawBody, signature)) {
+    console.warn('[attio-webhook] Invalid or missing Attio-Signature');
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
+
+  let body;
+  try { body = rawBody ? JSON.parse(rawBody) : {}; } catch { body = {}; }
 
   // ── 1. Validate event ─────────────────────────────────────────────
   const eventType = body?.event_type;
@@ -52,6 +75,29 @@ export default async function handler(req, res) {
   }
 
   console.log('[attio-webhook] Onboarding created:', onboardingRecordId);
+
+  // ── 1b. Idempotency ────────────────────────────────────────────────
+  // Attio (or a replay of a validly-signed request) can deliver the same
+  // record.created event more than once — without this, every repeat call
+  // duplicated the Asana project/portfolio and overwrote the link already
+  // saved on the Attio record.
+  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const { data: existingMapping } = await supabase
+    .from('onboarding_mapping')
+    .select('asana_project_gid')
+    .eq('attio_record_id', onboardingRecordId)
+    .eq('active', true)
+    .maybeSingle();
+
+  if (existingMapping) {
+    console.log('[attio-webhook] Already processed, skipping duplicate:', onboardingRecordId, '→', existingMapping.asana_project_gid);
+    return res.status(200).json({
+      skipped: true,
+      reason: 'already_processed',
+      attio_onboarding_id: onboardingRecordId,
+      asana_project_gid: existingMapping.asana_project_gid,
+    });
+  }
 
   // ── 2. Fetch Onboarding record from Attio ─────────────────────────
   let onboarding;
@@ -272,7 +318,6 @@ export default async function handler(req, res) {
 
   // ── 15. Create Supabase mapping ───────────────────────────────────
   if (onboardingRecordId) {
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
     await supabase.from('onboarding_mapping').upsert(
       {
         asana_project_gid: newProjectGid,

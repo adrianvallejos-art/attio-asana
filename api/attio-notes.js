@@ -1,4 +1,5 @@
 import { getAttioNotes, deleteAttioNote } from './_attioHelper.js';
+import { requireDashboardAuth } from './_requireDashboardAuth.js';
 
 const ONBOARDING_SLUG = process.env.ATTIO_ONBOARDING_SLUG || 'onboardings';
 
@@ -7,7 +8,7 @@ const ONBOARDING_SLUG = process.env.ATTIO_ONBOARDING_SLUG || 'onboardings';
  * DELETE /api/attio-notes                     — body: { note_id }
  */
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!requireDashboardAuth(req, res)) return;
 
   // ── LIST notes ──────────────────────────────────────────────────
   if (req.method === 'GET') {
