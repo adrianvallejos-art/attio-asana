@@ -81,7 +81,7 @@ export default async function handler(req, res) {
   // record.created event more than once — without this, every repeat call
   // duplicated the Asana project/portfolio and overwrote the link already
   // saved on the Attio record.
-  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   const { data: existingMapping } = await supabase
     .from('onboarding_mapping')
     .select('asana_project_gid')

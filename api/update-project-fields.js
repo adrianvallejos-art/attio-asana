@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   // ── 2. If valid ONB ID → upsert mapping + webhook ───────────────
   const validOnbId = attio_onb_id && UUID_RE.test(attio_onb_id) ? attio_onb_id : null;
   if (validOnbId) {
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
     await supabase.from('onboarding_mapping').upsert(
       { asana_project_gid, attio_record_id: validOnbId, team: 'onboarding', active: true },
