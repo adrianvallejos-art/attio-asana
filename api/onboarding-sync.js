@@ -44,6 +44,27 @@ export default async function handler(req, res) {
   try {
     const { asana_project_gid, attio_record_id, event_type, payload } = event;
 
+    // ── 1b. Look up mapping to know which flow this project belongs to ──
+    // team = 'csm_project' → módulo Proyectos de csm-audit (notas en
+    // companies, con hilo conductor); cualquier otro valor (o sin mapping)
+    // → comportamiento histórico, flujo de Onboarding.
+    let team = 'onboarding';
+    let projectLabel = null;
+    try {
+      const { data: mapping } = await supabase
+        .from('onboarding_mapping')
+        .select('team, project_label')
+        .eq('asana_project_gid', asana_project_gid)
+        .single();
+      if (mapping) {
+        team = mapping.team || 'onboarding';
+        projectLabel = mapping.project_label || null;
+      }
+    } catch (e) {
+      console.warn('[onboarding-sync] Mapping lookup failed, defaulting to onboarding flow:', e.message);
+    }
+    const isCsmProject = team === 'csm_project';
+
     // ── 2. Fetch Asana context ──────────────────────────────────
     let projectName = asana_project_gid;
     let statusUpdates = [];
@@ -68,18 +89,26 @@ export default async function handler(req, res) {
     }
 
     // ── 4. Build the note content ───────────────────────────────
+    const threadLabel = projectLabel || projectName;
     const noteContent = buildNoteContent({
       projectName,
       statusUpdates,
+      threadPrefix: isCsmProject ? `[Proyecto: ${threadLabel}]` : null,
     });
 
     // ── 5. Create Note in Attio ─────────────────────────────────
+    // Proyectos CSM van a nivel company (hilo conductor entre múltiples
+    // proyectos de la misma cuenta); Onboarding sigue yendo al objeto onboarding.
     const ONBOARDING_SLUG = process.env.ATTIO_ONBOARDING_SLUG || 'onboarding';
+    const targetSlug = isCsmProject ? 'companies' : ONBOARDING_SLUG;
+    const noteTitle = isCsmProject
+      ? `[Proyecto: ${threadLabel}] Actualización`
+      : `Asana Update — ${projectName}`;
     let noteCreated = false;
 
     try {
-      await createAttioNote(attio_record_id, ONBOARDING_SLUG, {
-        title: `Asana Update — ${projectName}`,
+      await createAttioNote(attio_record_id, targetSlug, {
+        title: noteTitle,
         content: noteContent,
         format: 'plaintext',
       });
@@ -91,11 +120,21 @@ export default async function handler(req, res) {
         error_message: `Note skipped: ${e.message}`,
         ai_analysis: { note_created: false, project_name: projectName },
       }).eq('id', sync_event_id);
+      if (isCsmProject) {
+        await recordCsmStatusUpdate(supabase, { asana_project_gid, attio_record_id, statusUpdates, noteCreated: false });
+      }
       return res.status(200).json({ success: true, note_created: false, skipped_reason: e.message });
     }
 
+    // ── 5b. Espejo para que csm-audit pueda leer el historial ────
+    if (isCsmProject) {
+      await recordCsmStatusUpdate(supabase, { asana_project_gid, attio_record_id, statusUpdates, noteCreated: true });
+    }
+
     // ── 6. Auto-detect property updates ─────────────────────────
-    const propertyUpdates = detectPropertyUpdates(projectDetails);
+    // Solo aplica al flujo de Onboarding — los proyectos CSM no tocan
+    // propiedades de Attio automáticamente desde el status update.
+    const propertyUpdates = isCsmProject ? {} : detectPropertyUpdates(projectDetails);
     if (Object.keys(propertyUpdates).length > 0) {
       try {
         await patchAttioRecord(ONBOARDING_SLUG, attio_record_id, propertyUpdates);
@@ -230,9 +269,10 @@ function chunkArray(arr, size) {
 
 // ─── Note builder ────────────────────────────────────────────────────────────
 
-function buildNoteContent({ projectName, statusUpdates }) {
+function buildNoteContent({ projectName, statusUpdates, threadPrefix = null }) {
+  const header = threadPrefix ? `${threadPrefix}\n\n` : '';
   if (statusUpdates.length === 0) {
-    return `Proyecto: ${projectName}\n\n(Sin status update disponible)`;
+    return `${header}Proyecto: ${projectName}\n\n(Sin status update disponible)`;
   }
 
   const update = statusUpdates[0];
@@ -245,7 +285,32 @@ function buildNoteContent({ projectName, statusUpdates }) {
   lines.push('');
   if (update.text) lines.push(update.text);
 
-  return lines.join('\n');
+  return header + lines.join('\n');
+}
+
+/**
+ * Mirrors the latest status update into csm_project_status_updates so
+ * csm-audit can render the "Seguimiento del proyecto" history without
+ * talking to Asana or this Supabase project directly.
+ */
+async function recordCsmStatusUpdate(supabase, { asana_project_gid, attio_record_id, statusUpdates, noteCreated }) {
+  const update = statusUpdates[0];
+  if (!update?.gid) return;
+  try {
+    await supabase.from('csm_project_status_updates').upsert({
+      asana_project_gid,
+      attio_record_id,
+      asana_status_gid: update.gid,
+      title: update.title || null,
+      text: update.text || null,
+      color: update.color || null,
+      author_name: update.author?.name || null,
+      attio_note_created: noteCreated,
+      created_at_asana: update.created_at || null,
+    }, { onConflict: 'asana_status_gid' });
+  } catch (e) {
+    console.warn('[onboarding-sync] Failed to mirror csm_project_status_updates (non-blocking):', e.message);
+  }
 }
 
 function formatStatusColor(color) {

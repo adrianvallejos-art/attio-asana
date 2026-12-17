@@ -114,6 +114,31 @@ export async function getAttioAssociation(objectSlug, recordId, attributeSlug) {
 }
 
 /**
+ * Search Attio companies by name (partial match).
+ * Returns [{ name, atomId, attioId }].
+ * atomIdAttr defaults to env ATTIO_ATOM_ID_ATTRIBUTE or 'atom_id'.
+ */
+export async function searchAttioCompanies(query, { limit = 8 } = {}) {
+  const atomIdAttr = process.env.ATTIO_ATOM_ID_ATTRIBUTE || 'atom_id';
+  const json = await attioFetch('/objects/companies/records/query', {
+    method: 'POST',
+    body: JSON.stringify({
+      filter: { name: { $contains: query } },
+      sorts: [{ attribute: 'name', direction: 'asc' }],
+      limit,
+    }),
+  });
+  return (json.data || []).map((r) => {
+    const v = r.values || {};
+    return {
+      name: v.name?.[0]?.value || '',
+      atomId: v[atomIdAttr]?.[0]?.value || '',
+      attioId: r.id?.record_id || null,
+    };
+  }).filter((r) => r.name);
+}
+
+/**
  * Create a Note on an Attio record.
  *
  * @param {string} parentRecordId   — The Attio record ID to attach the note to
