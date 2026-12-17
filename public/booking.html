@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agendar Capacitación — Atom</title>
+  <link rel="icon" type="image/png" href="https://resources.finalsite.net/images/f_auto,q_auto/v1714677265/delanok12mnus/nojnx3jhh0oynoven6np/Calendaricon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    /* ── Design tokens (csm-audit palette — oklch) ── */
+    :root {
+      /* Brand */
+      --orange:       oklch(0.705 0.213 47.604);        /* #f97316 */
+      --orange-dark:  oklch(0.646 0.222 41.116);        /* #ea580c */
+      --orange-bg:    oklch(0.98 0.016 73.684);         /* #fff7ed */
+      /* Surfaces */
+      --bg:           oklch(0.968 0.007 247.896);       /* #f1f5f9 */
+      --card:         oklch(1 0 0);                     /* #ffffff */
+      --border:       oklch(0.929 0.013 255.508);       /* #e2e8f0 */
+      /* Text */
+      --text:         oklch(0.129 0.042 264.695);       /* #0f172a */
+      --navy:         oklch(0.208 0.042 265.755);       /* #1e293b */
+      --navy-light:   oklch(0.279 0.041 264.695);       /* #334155 */
+      --muted:        oklch(0.554 0.046 257.417);       /* #64748b */
+      --muted-light:  oklch(0.704 0.04 256.788);        /* #94a3b8 */
+      /* State */
+      --success:      oklch(0.527 0.154 150.069);       /* #16a34a */
+      --success-bg:   oklch(0.962 0.044 156.743);       /* #dcfce7 */
+      --error:        oklch(0.577 0.245 27.325);        /* #dc2626 */
+      /* Radii */
+      --radius:       0.625rem;   /* 10px — base */
+      --r-sm:         0.375rem;   /* 6px */
+      --r-md:         0.5rem;     /* 8px */
+      --r-lg:         0.75rem;    /* 12px */
+      --r-xl:         1rem;       /* 16px */
+      /* Shadows */
+      --shadow-sm:    0 1px 2px 0 rgba(0,0,0,.05);
+      --shadow:       0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .header { background: var(--navy); padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 30px; height: 30px; background: var(--orange); border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px; color: white; flex-shrink: 0;
+    }
+    .header h1 { color: white; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+    .logo-btn {
+      background: none; border: none; cursor: pointer; padding: 0; border-radius: var(--r-md);
+      position: relative; flex-shrink: 0; line-height: 0;
+    }
+    .logo-btn::after {
+      content: 'Volver al inicio';
+      position: absolute; top: calc(100% + 10px); left: 50%;
+      transform: translateX(-50%) translateY(-3px);
+      background: oklch(0.08 0.02 265 / 0.93);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: #fff; font-size: 11px; font-weight: 500; letter-spacing: .025em;
+      white-space: nowrap; padding: 5px 11px; border-radius: 7px;
+      border: 1px solid oklch(1 0 0 / 0.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,.25);
+      pointer-events: none; opacity: 0; z-index: 500; font-family: inherit;
+      transition: opacity .14s ease, transform .14s ease;
+    }
+    .logo-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Stepper ── */
+    .stepper-wrap {
+      background: var(--card); border-bottom: 1px solid var(--border); padding: 18px 0 14px;
+    }
+    .stepper {
+      display: flex; align-items: flex-start; max-width: 1080px;
+      margin: 0 auto; padding: 0 24px;
+    }
+    .stepper-step { display: flex; flex-direction: column; align-items: center; }
+    .stepper-connector {
+      flex: 1; height: 1.5px; margin-top: 13px;
+      background: var(--border); transition: background .35s ease;
+    }
+    .stepper-connector.done { background: var(--orange); }
+    .stepper-node {
+      width: 28px; height: 28px; border-radius: 50%; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; transition: all .25s ease;
+    }
+    .stepper-node.future { background: var(--bg); border: 1.5px solid var(--border); color: var(--muted-light); }
+    .stepper-node.active {
+      background: var(--orange); color: white;
+      box-shadow: 0 0 0 4px oklch(0.705 0.213 47.604 / 0.18);
+    }
+    .stepper-node.done { background: var(--orange); color: white; }
+    .stepper-node svg { width: 13px; height: 13px; stroke-width: 2.5; }
+    .stepper-label {
+      margin-top: 7px; font-size: 11px; font-weight: 500; color: var(--muted-light);
+      white-space: nowrap; letter-spacing: .01em;
+    }
+    .stepper-step.active .stepper-label { color: var(--orange); font-weight: 600; }
+    .stepper-step.done .stepper-label { color: var(--muted); }
+
+    /* ── Form card ── */
+    .form-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 24px;
+    }
+    .form-card .form-section { margin-bottom: 22px; }
+    .form-card .form-section:last-child { margin-bottom: 0; }
+
+    /* ── Container ── */
+    .container { max-width: 1080px; margin: 28px auto; padding: 0 24px 48px; }
+
+    /* ── Panels ── */
+    .panel { display: none; animation: fadeIn .18s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+    .panel-title { font-size: 19px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 3px; }
+    .panel-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+
+    /* ── Side layout (banner left / content right) ── */
+    .side-layout {
+      display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start;
+    }
+    .side-layout > :first-child { position: sticky; top: 20px; }
+    @media (max-width: 660px) {
+      .side-layout { grid-template-columns: 1fr; }
+      .side-layout > :first-child { position: static; }
+    }
+    .side-layout .topic-banner { margin-bottom: 0; }
+    .side-layout .summary-bar { margin-bottom: 0; }
+    .side-layout .sum-meta { flex-direction: column; gap: 10px; }
+
+    /* ── TOPIC CARDS ── */
+    .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .topic-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 16px; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+      box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px;
+    }
+    .topic-card:hover {
+      border-color: var(--orange);
+      box-shadow: var(--shadow-sm), 0 0 0 3px oklch(0.705 0.213 47.604 / 0.1);
+    }
+    .topic-card.selected {
+      border-color: var(--orange); background: var(--orange-bg);
+      box-shadow: var(--shadow-sm), 0 0 0 3px oklch(0.705 0.213 47.604 / 0.12);
+    }
+    .topic-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .topic-icon {
+      width: 34px; height: 34px; border-radius: var(--r-md); flex-shrink: 0;
+      background: var(--orange-bg); display: flex; align-items: center; justify-content: center;
+      color: var(--orange);
+    }
+    .topic-icon svg { width: 17px; height: 17px; }
+    .topic-audience {
+      font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--muted); background: var(--bg); border-radius: 99px; padding: 2px 8px;
+      white-space: nowrap; border: 1px solid var(--border);
+    }
+    .topic-card-name { font-size: 14px; font-weight: 700; color: var(--navy); line-height: 1.3; letter-spacing: -.01em; }
+    .topic-meta { display: flex; flex-direction: column; gap: 5px; }
+    .meta-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .meta-row svg { flex-shrink: 0; }
+    .topic-desc { font-size: 12px; color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ── DURATION ── */
+    .duration-row { display: flex; gap: 12px; }
+    .dur-btn {
+      flex: 1; max-width: 160px; background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 22px 16px; cursor: pointer; text-align: center;
+      transition: all .15s; box-shadow: var(--shadow-sm);
+    }
+    .dur-btn:hover {
+      border-color: var(--orange);
+      box-shadow: var(--shadow-sm), 0 0 0 3px oklch(0.705 0.213 47.604 / 0.1);
+    }
+    .dur-btn.selected {
+      border-color: var(--orange); background: var(--orange-bg);
+      box-shadow: var(--shadow-sm), 0 0 0 3px oklch(0.705 0.213 47.604 / 0.12);
+    }
+    .dur-mins { font-size: 18px; font-weight: 700; color: var(--navy); line-height: 1; letter-spacing: -.02em; }
+    .dur-label { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* ── SCHEDULE ── */
+    .schedule-layout { display: grid; grid-template-columns: 272px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 620px) { .schedule-layout { grid-template-columns: 1fr; } }
+
+    /* Calendar */
+    .cal-card { background: var(--card); border-radius: var(--r-lg); border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 18px 16px; }
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-nav button {
+      background: none; border: none; padding: 4px 8px;
+      cursor: pointer; font-size: 16px; color: var(--muted); line-height: 1;
+      border-radius: var(--r-sm); transition: color .12s, background .12s;
+    }
+    .cal-nav button:hover { color: var(--text); background: var(--bg); }
+    .cal-month-label { font-weight: 700; font-size: 13px; letter-spacing: -.01em; color: var(--navy); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+    .cal-dh { text-align: center; font-size: 10px; font-weight: 600; color: var(--muted-light); padding: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    .cal-d {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; border-radius: 50%; cursor: default;
+      color: var(--muted-light); user-select: none; transition: background .1s, color .1s;
+    }
+    .cal-d.avail { color: var(--text); cursor: pointer; font-weight: 500; }
+    .cal-d.avail:hover { background: var(--orange-bg); color: var(--orange); }
+    .cal-d.sel { background: var(--orange) !important; color: white !important; font-weight: 700; }
+    .cal-d.today:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--orange); color: var(--orange); font-weight: 600; }
+    .cal-d.past { color: oklch(0.90 0.006 255); }
+
+    /* Slots panel */
+    .slots-panel { background: var(--card); border-radius: var(--r-lg); border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 16px; min-height: 240px; }
+    .slots-placeholder {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 200px; gap: 10px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.5;
+    }
+    .slots-placeholder-icon { font-size: 28px; opacity: .35; }
+
+    /* Trainer filter — subtle tab strip */
+    .trainer-filter { display: flex; gap: 2px; margin-bottom: 14px; background: var(--bg); border-radius: var(--r-md); padding: 3px; }
+    .tf-btn {
+      flex: 1; padding: 5px 8px; border-radius: var(--r-sm); border: none;
+      font-size: 11px; font-weight: 500; cursor: pointer; background: transparent;
+      color: var(--muted); transition: all .12s; font-family: inherit; text-align: center;
+    }
+    .tf-btn:hover { color: var(--text); }
+    .tf-btn.active { background: var(--card); color: var(--navy); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+    /* Timezone label */
+    .slots-tz {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--muted); margin-bottom: 12px; padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Slot grid */
+    .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+    .slot-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 11px 6px; cursor: pointer; text-align: center;
+      transition: border-color .12s, background .12s, box-shadow .12s;
+    }
+    .slot-btn:hover { border-color: var(--orange); background: var(--orange-bg); }
+    .slot-btn.sel { border-color: var(--orange); background: var(--orange); }
+    .slot-time { font-size: 14px; font-weight: 700; color: var(--navy); letter-spacing: -.02em; }
+    .slot-trainer { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .slot-btn:hover .slot-time { color: var(--orange); }
+    .slot-btn.sel .slot-time { color: white; }
+    .slot-btn.sel .slot-trainer { color: rgba(255,255,255,.7); }
+    .slot-btn:hover.sel .slot-time { color: white; }
+
+    .slots-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--orange); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+    .loading-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; padding: 24px 16px; }
+
+    /* ── FORM ── */
+    .form-section { margin-bottom: 24px; }
+    .form-section-title {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-row.full { grid-template-columns: 1fr; }
+    @media (max-width: 540px) { .form-row { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 500; color: var(--text); }
+    .req { color: var(--error); }
+    .field input, .field textarea {
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px 12px;
+      font-size: 14px; font-family: inherit; color: var(--text); background: var(--card);
+      transition: border-color .15s, box-shadow .15s; width: 100%;
+    }
+    .field input:focus, .field textarea:focus {
+      outline: none; border-color: var(--muted-light);
+      box-shadow: 0 0 0 3px oklch(0.704 0.04 256.788 / 0.5);
+    }
+    .field textarea { resize: vertical; min-height: 75px; }
+    .field .hint { font-size: 11px; color: var(--muted); }
+
+    /* Attio search */
+    .search-wrap { position: relative; }
+    .search-wrap .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--muted-light); pointer-events: none; display: flex; align-items: center;
+    }
+    .search-wrap input { padding-left: 32px; }
+    .search-results {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
+      box-shadow: var(--shadow), 0 4px 16px rgba(0,0,0,.08); overflow: hidden; display: none;
+    }
+    .search-results.open { display: block; }
+    .search-result {
+      padding: 9px 14px; cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; border-bottom: 1px solid var(--border); font-size: 13px; transition: background .1s;
+    }
+    .search-result:last-child { border-bottom: none; }
+    .search-result:hover { background: var(--orange-bg); }
+    .search-result-name { font-weight: 500; }
+    .search-result-id { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .search-no-results { padding: 12px 14px; color: var(--muted); font-size: 13px; text-align: center; }
+
+    /* Perfil segmented */
+    .perfil-row {
+      display: flex; border: 1px solid var(--border); border-radius: var(--r-md);
+      overflow: hidden; background: var(--bg);
+    }
+    .perfil-btn {
+      flex: 1; padding: 8px 12px; border: none; border-right: 1px solid var(--border);
+      background: none; font-size: 13px; font-weight: 500; color: var(--muted);
+      cursor: pointer; transition: all .15s; font-family: inherit;
+    }
+    .perfil-btn:last-child { border-right: none; }
+    .perfil-btn:hover { background: var(--card); color: var(--text); }
+    .perfil-btn.sel {
+      background: var(--orange-bg); color: var(--orange); font-weight: 700;
+      border-bottom: 2px solid var(--orange);
+    }
+
+    /* Multiselect dropdown */
+    .multiselect-wrap { position: relative; }
+    .multiselect-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px 12px;
+      background: var(--card); font-size: 13px; font-family: inherit; cursor: pointer;
+      color: var(--muted); transition: border-color .15s, box-shadow .15s; text-align: left;
+    }
+    .multiselect-trigger:hover { border-color: var(--muted-light); }
+    .multiselect-trigger.open {
+      border-color: var(--muted-light);
+      box-shadow: 0 0 0 3px oklch(0.704 0.04 256.788 / 0.5);
+    }
+    .multiselect-trigger svg { width: 14px; height: 14px; flex-shrink: 0; transition: transform .2s; color: var(--muted); }
+    .multiselect-trigger.open svg { transform: rotate(180deg); }
+    .ms-trigger-label { flex: 1; }
+    .multiselect-dropdown {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 300;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
+      box-shadow: var(--shadow), 0 4px 20px rgba(0,0,0,.1);
+      max-height: 320px; overflow-y: auto; display: none;
+    }
+    .multiselect-dropdown.open { display: block; }
+    .ms-group { padding: 10px 0 6px; border-bottom: 1px solid var(--border); }
+    .ms-group:last-child { border-bottom: none; padding-bottom: 8px; }
+    .ms-group-label {
+      font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted-light); padding: 0 14px 6px;
+    }
+    .ms-item {
+      display: flex; align-items: center; gap: 9px; padding: 7px 14px; cursor: pointer;
+      font-size: 13px; color: var(--text); transition: background .1s; user-select: none;
+    }
+    .ms-item:hover { background: var(--bg); }
+    .ms-item input[type="checkbox"] { display: none; }
+    .ms-check {
+      width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px;
+      border: 1.5px solid var(--border); background: var(--card);
+      position: relative;
+      transition: background .12s, border-color .12s;
+    }
+    .ms-check::after {
+      content: ''; display: none;
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 4px; height: 8px;
+      border: 2px solid white; border-top: none; border-left: none;
+      transform: translate(-50%, -60%) rotate(45deg);
+    }
+    .ms-item input:checked ~ .ms-check { background: var(--orange); border-color: var(--orange); }
+    .ms-item input:checked ~ .ms-check::after { display: block; }
+    .ms-item:has(input:checked) { background: var(--orange-bg); color: var(--orange); }
+
+    /* Selected topic chips */
+    .topics-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* Chip input */
+    .chips-wrap {
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 6px 8px;
+      background: var(--card); display: flex; flex-wrap: wrap; gap: 5px; cursor: text;
+      transition: border-color .15s, box-shadow .15s; min-height: 42px; align-items: center;
+    }
+    .chips-wrap:focus-within {
+      border-color: var(--muted-light);
+      box-shadow: 0 0 0 3px oklch(0.704 0.04 256.788 / 0.5);
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--border); color: var(--navy); border-radius: 99px;
+      padding: 3px 10px; font-size: 12px; font-weight: 500;
+    }
+    .chip-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
+    .chip-del:hover { color: var(--navy); }
+    .chip-input { border: none !important; outline: none !important; box-shadow: none !important; -webkit-appearance: none; font-size: 13px; font-family: inherit; min-width: 120px; flex: 1; padding: 2px 4px; background: transparent; }
+    .btn-agregarme {
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 7px;
+      background: none; border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--muted);
+      transition: all .12s; font-family: inherit;
+    }
+    .btn-agregarme:hover { border-color: var(--orange); color: var(--orange); }
+    .btn-agregarme.added { border-color: var(--success); color: var(--success); }
+    .btn-agregarme.added:hover { border-color: var(--error); color: var(--error); }
+
+    /* Summary bar */
+    .summary-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm); padding: 16px 18px; margin-bottom: 22px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .sum-topic { display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    .sum-icon {
+      width: 36px; height: 36px; border-radius: var(--r-md); background: var(--orange-bg);
+      display: flex; align-items: center; justify-content: center; color: var(--orange);
+    }
+    .sum-icon svg { width: 18px; height: 18px; }
+    .sum-topic-name { font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: var(--navy); }
+    .sum-audience {
+      display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .04em;
+      text-transform: uppercase; color: var(--muted); background: var(--bg);
+      border-radius: 99px; padding: 2px 8px; border: 1px solid var(--border);
+    }
+    .sum-meta { display: flex; flex-wrap: wrap; gap: 14px; }
+    .sum-item { display: flex; flex-direction: column; gap: 2px; }
+    .sum-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .sum-val { font-size: 13px; font-weight: 600; color: var(--navy); }
+
+    /* Navigation */
+    .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+    .btn-back {
+      background: none; border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 8px 18px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted);
+      transition: all .12s; font-family: inherit;
+    }
+    .btn-back:hover { border-color: var(--navy); color: var(--navy); }
+    .btn-next, .btn-submit {
+      background: var(--orange); border: none; border-radius: var(--r-md);
+      padding: 9px 24px; cursor: pointer; font-size: 14px; font-weight: 600; color: white;
+      transition: background .15s; font-family: inherit; letter-spacing: -.01em;
+    }
+    .btn-next:hover, .btn-submit:hover { background: var(--orange-dark); }
+    .btn-next:disabled, .btn-submit:disabled { background: oklch(0.882 0.006 255); cursor: not-allowed; }
+
+    /* Confirmation */
+    .confirmation {
+      background: var(--card); border-radius: var(--r-xl); border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm); padding: 44px 32px; text-align: center;
+    }
+    .conf-icon {
+      width: 64px; height: 64px; background: var(--success-bg); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 18px;
+    }
+    .confirmation h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .confirmation p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 22px; }
+    .conf-links { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .link-btn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 8px 16px;
+      border-radius: var(--r-md); text-decoration: none; font-size: 13px; font-weight: 600;
+      transition: opacity .15s;
+    }
+    .link-btn:hover { opacity: .85; }
+    .link-gcal { background: #1a73e8; color: white; }
+    .link-asana { background: var(--orange); color: white; }
+
+    .error-banner {
+      background: oklch(0.971 0.013 17.38); border: 1px solid oklch(0.885 0.062 18.334);
+      border-radius: var(--r-md); padding: 9px 14px; color: var(--error); font-size: 13px; margin-top: 14px;
+    }
+
+    /* ── Tooltip ── */
+    #tooltip {
+      position: fixed; z-index: 9999; max-width: 300px; max-height: 380px; overflow-y: auto;
+      background: var(--navy); color: white; border-radius: var(--r-md);
+      padding: 12px 16px; font-size: 12px; line-height: 1.6;
+      box-shadow: 0 4px 20px rgba(0,0,0,.28); pointer-events: none;
+      opacity: 0; transition: opacity .12s; white-space: normal;
+    }
+    #tooltip.visible { opacity: 1; }
+    #tooltip p { margin-bottom: 7px; }
+    #tooltip p:last-child { margin-bottom: 0; }
+    #tooltip b { font-weight: 700; }
+    #tooltip ul { margin: 5px 0 7px 14px; display: flex; flex-direction: column; gap: 2px; }
+    #tooltip li { list-style: disc; }
+    #tooltip .details-note { color: oklch(0.75 0.02 255); font-style: italic; font-size: 11px; }
+    #tooltip a { color: oklch(0.85 0.08 220); }
+
+    /* ── Rich content in banner ── */
+    .topic-banner p { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 6px; }
+    .topic-banner p:last-child { margin-bottom: 0; }
+    .topic-banner b { font-weight: 600; color: var(--text); }
+    .topic-banner ul { margin: 4px 0 6px 14px; display: flex; flex-direction: column; gap: 2px; }
+    .topic-banner li { list-style: disc; font-size: 12px; color: var(--muted); }
+    .topic-banner .details-note { color: var(--muted-light); font-style: italic; font-size: 11px; }
+    .topic-banner a { color: var(--orange); }
+
+    /* ── Topic banner (shown in steps after topic selection) ── */
+    .topic-banner {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 12px 16px; margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .topic-banner-name {
+      font-size: 13px; font-weight: 700; color: var(--navy);
+      letter-spacing: -.01em; margin-bottom: 3px;
+    }
+    .topic-banner-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* Collapsible banner details */
+    .banner-collapse { overflow: hidden; max-height: 0; transition: max-height .3s ease; }
+    .banner-collapse.open { max-height: 600px; }
+    .banner-toggle {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+      background: none; border: none; cursor: pointer; padding: 0;
+      font-size: 11px; font-weight: 500; color: var(--muted); font-family: inherit;
+      transition: color .12s;
+    }
+    .banner-toggle:hover { color: var(--orange); }
+    .banner-toggle svg { width: 12px; height: 12px; transition: transform .25s; }
+    .banner-toggle.open svg { transform: rotate(180deg); }
+  </style>
+</head>
+<body>
+
+<div id="tooltip"></div>
+
+<div class="header">
+  <button class="logo-btn" onclick="goTo('topic')">
+    <div class="logo">A</div>
+  </button>
+  <h1>Agendar Capacitación</h1>
+</div>
+
+<div class="stepper-wrap" id="progressBar"></div>
+
+<div class="container">
+
+  <!-- STEP: topic -->
+  <div class="panel active" id="panel-topic">
+    <div class="panel-title">¿Qué tipo de capacitación necesitas?</div>
+    <div class="panel-sub">Selecciona la sesión que mejor se adapte a tu equipo.</div>
+    <div class="topic-grid" id="topicGrid"></div>
+  </div>
+
+  <!-- STEP: duration (conditional) -->
+  <div class="panel" id="panel-duration">
+    <div class="panel-title">¿Cuánto tiempo necesitas?</div>
+    <div class="panel-sub" id="durSub"></div>
+    <div class="side-layout">
+      <div id="topicBannerDuration"></div>
+      <div>
+        <div class="duration-row" id="durRow"></div>
+        <div class="nav-row">
+          <button class="btn-back" onclick="goTo('topic')">← Volver</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP: schedule -->
+  <div class="panel" id="panel-schedule">
+    <div class="panel-title">¿Cuándo te viene bien?</div>
+    <div class="panel-sub">Selecciona una fecha y luego elige el horario disponible.</div>
+    <div class="side-layout">
+      <div id="topicBannerSchedule"></div>
+      <div>
+        <div class="schedule-layout">
+          <div class="cal-card">
+            <div class="cal-nav">
+              <button onclick="calNav(-1)"><i data-lucide="chevron-left"></i></button>
+              <span class="cal-month-label" id="calMonthLabel"></span>
+              <button onclick="calNav(1)"><i data-lucide="chevron-right"></i></button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <div class="slots-panel" id="slotsPanel">
+            <div class="slots-placeholder">
+              <i data-lucide="calendar" style="width:28px;height:28px;color:var(--muted-light);opacity:.6"></i>
+              <span>Elige un día en el calendario<br>para ver los horarios disponibles.</span>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-back" id="schedBack" onclick="backFromSchedule()">← Volver</button>
+          <button class="btn-next" id="nextToInfo" disabled onclick="goTo('info')">Continuar →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP: info -->
+  <div class="panel" id="panel-info">
+    <div class="panel-title">Confirmación</div>
+    <div class="panel-sub">Completa los datos para registrar y agendar la capacitación.</div>
+
+    <div class="side-layout">
+    <div class="summary-bar" id="summaryBar"></div>
+
+    <div>
+    <div class="form-card">
+
+    <!-- Empresa -->
+    <div class="form-section">
+      <div class="form-section-title">Empresa</div>
+      <div class="form-row">
+        <div class="field">
+          <label>Empresa <span class="req">*</span></label>
+          <div class="search-wrap">
+            <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
+            <input type="text" id="f-empresa" placeholder="Buscar empresa en Attio…" autocomplete="off" oninput="onEmpresaInput(this.value)" onblur="closeSearchAfterDelay()" />
+            <div class="search-results" id="searchResults"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Atom ID</label>
+          <input type="text" id="f-atomId" placeholder="AT-12345" />
+          <span class="hint">Se completa automáticamente al seleccionar la empresa</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solicitante (hidden — se pobla desde Google Auth) -->
+    <input type="hidden" id="f-nombre" />
+    <input type="hidden" id="f-email" />
+
+    <!-- Invitados + Perfil -->
+    <div class="form-section">
+      <div class="form-section-title">Invitados y perfil</div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Quién recibirá la invitación de Google Calendar</label>
+        <div class="chips-wrap" id="chipsWrap" onclick="document.getElementById('chipInput').focus()">
+          <input class="chip-input" id="chipInput" type="email" placeholder="correo@empresa.com y Enter para agregar" onkeydown="onChipKeydown(event)" />
+        </div>
+        <button class="btn-agregarme" id="btnAgregarme" onclick="agregarme()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Agregarme a la sesión
+        </button>
+      </div>
+      <div class="field">
+        <label>Perfil del asistente <span class="req">*</span></label>
+        <div class="perfil-row" id="perfilRow">
+          <button class="perfil-btn" onclick="selectPerfil('Básico', this)">Básico</button>
+          <button class="perfil-btn" onclick="selectPerfil('Mixto', this)">Mixto</button>
+          <button class="perfil-btn" onclick="selectPerfil('Avanzado', this)">Avanzado</button>
+        </div>
+        <span class="hint">Nivel de conocimiento previo de la plataforma</span>
+      </div>
+    </div>
+
+    <!-- Sesión: tópicos + caso de uso + notas -->
+    <div class="form-section">
+      <div class="form-section-title">Información de la sesión</div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Tópicos a cubrir <span class="req">*</span></label>
+        <div class="multiselect-wrap" id="topicsWrap">
+          <button type="button" class="multiselect-trigger" id="multiselectTrigger" onclick="toggleMultiselect()">
+            <span class="ms-trigger-label" id="multiselectLabel">Selecciona los tópicos a trabajar…</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="multiselect-dropdown" id="multiselectDropdown">
+            <div class="ms-group">
+              <div class="ms-group-label">Conversaciones</div>
+              <label class="ms-item"><input type="checkbox" value="Bandejas" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Bandejas</span></label>
+              <label class="ms-item"><input type="checkbox" value="Vistas" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Vistas</span></label>
+              <label class="ms-item"><input type="checkbox" value="Seguimiento" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Seguimiento</span></label>
+              <label class="ms-item"><input type="checkbox" value="Tipificaciones" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Tipificaciones</span></label>
+              <label class="ms-item"><input type="checkbox" value="Respuestas Rápidas" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Respuestas Rápidas</span></label>
+              <label class="ms-item"><input type="checkbox" value="Clientes" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Clientes</span></label>
+              <label class="ms-item"><input type="checkbox" value="Magia de Atom" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Magia de Atom</span></label>
+            </div>
+            <div class="ms-group">
+              <div class="ms-group-label">Configuración</div>
+              <label class="ms-item"><input type="checkbox" value="Grupos" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Grupos</span></label>
+              <label class="ms-item"><input type="checkbox" value="Usuarios" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Usuarios</span></label>
+              <label class="ms-item"><input type="checkbox" value="Estado de usuarios" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Estado de usuarios</span></label>
+              <label class="ms-item"><input type="checkbox" value="Plantillas" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Plantillas</span></label>
+              <label class="ms-item"><input type="checkbox" value="Campos de información" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Campos de información</span></label>
+              <label class="ms-item"><input type="checkbox" value="Flowbuilder" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Flowbuilder</span></label>
+              <label class="ms-item"><input type="checkbox" value="Campañas" onchange="onTopicoChange(this)"><span class="ms-check"></span><span>Campañas</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="topics-chips" id="topicsChips"></div>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Caso de uso <span class="req">*</span></label>
+        <textarea id="f-casoUso" placeholder="Describe brevemente para qué usan la plataforma o qué problema quieren resolver con esta capacitación…" style="min-height:72px"></textarea>
+      </div>
+      <div class="field">
+        <label>Notas adicionales</label>
+        <textarea id="f-notas" placeholder="Contexto extra, preguntas específicas o cualquier información relevante para el capacitador…"></textarea>
+      </div>
+    </div>
+
+    </div><!-- /form-card -->
+
+    <div id="formError"></div>
+
+    <div class="nav-row">
+      <button class="btn-back" onclick="goTo('schedule')">← Volver</button>
+      <button class="btn-submit" id="btnSubmit" onclick="submitBooking()">Confirmar sesión →</button>
+    </div>
+    </div><!-- /right col -->
+    </div><!-- /side-layout -->
+  </div>
+
+  <!-- STEP: confirmation -->
+  <div class="panel" id="panel-confirm">
+    <div class="confirmation">
+      <div class="conf-icon">✓</div>
+      <h2>¡Sesión agendada!</h2>
+      <p>El capacitador y los invitados recibirán una invitación de Google Calendar con el enlace de Google Meet.</p>
+      <div class="conf-links" id="confLinks"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const S = {
+  topics: [],
+  trainers: [],
+  selectedTopic: null,
+  selectedDuration: null,
+  selectedDate: null,
+  selectedSlotISO: null,
+  selectedTrainerId: null,
+  trainerFilter: 'all',
+  availByTrainer: [],
+  empresa: '',
+  atomId: '',
+  attioCompanyId: null,
+  perfil: null,
+  topicos: [],
+  invitados: [],
+  incluirSolicitante: false,
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+  tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+};
+
+// ── Mock data ─────────────────────────────────────────────────────────────────
+const MOCK_TOPICS = [
+  {
+    id:'app-movil', name:'APP Móvil', audience:'Agente y Supervisor', icon:'smartphone', durations:[60],
+    description:'Capacitación para asesores comerciales y de servicio. Gestión de conversaciones, notificaciones y flujo operativo desde la app móvil de Atom.',
+    details:`<p>Este espacio está dedicado exclusivamente a capacitación de asesores comerciales y de servicio.</p><p><b>Los principales temas que abordaremos:</b></p><ul><li>Importancia de los estados online/offline</li><li>Gestión de conversaciones</li><li>Tipificaciones</li><li>Búsqueda</li><li>Uso de plantillas individuales</li><li>Creación de conversaciones</li></ul><p><b>¿Quiénes deben asistir?</b><br>Rol de agente · Rol de Supervisor</p><p class="details-note">Recomendamos haber validado que los agentes ya tengan acceso a la APP. Para los roles de administrador es opcional.</p>`,
+  },
+  {
+    id:'bandejas-admin', name:'Bandejas y vistas', audience:'Admin y Supervisor', icon:'layout-list', durations:[90],
+    description:'Sesión enfocada en actualización de bandejas y vistas. Cubre los principales flujos desde la perspectiva de admins y supervisores.',
+    details:`<p>Sesión enfocada en la actualización de Bandejas y Vistas.</p><p><b>Los principales temas que abordaremos:</b></p><ul><li>Bandejas &amp; Vistas</li><li>Importancia de los estados online/offline</li><li>Gestión de conversaciones</li><li>Tipificaciones</li><li>Seguimiento de conversaciones</li><li>Uso de plantillas individuales</li><li>Creación de conversaciones</li></ul>`,
+  },
+  {
+    id:'flowbuilder', name:'Flowbuilder', audience:'Admin', icon:'git-branch', durations:[90,60],
+    description:'Construcción base de flujos automatizados. Cubre lógica, condiciones y acciones dentro del módulo Flowbuilder.',
+    details:`<p>Construcción Base de Flujos — este espacio está dedicado exclusivamente a capacitación de Flowbuilder.</p><p><b>Los principales temas que abordaremos:</b></p><ul><li>Entendimiento de construcción de un bot (Base Smarton)</li><li>Edición</li><li>Componentes Base</li><li>Buenas prácticas</li></ul><p><b>¿Quiénes deben asistir?</b><br>Exclusivamente roles administrativos · Encargado de edición de Bot/flujos o quién envía campañas</p><p class="details-note">Es vital que el rol de implementador esté presente. Para los demás roles administrativos es opcional.</p>`,
+  },
+  {
+    id:'admin-configuraciones', name:'Configuraciones', audience:'Admin', icon:'settings', durations:[90,60],
+    description:'Configuraciones de menús principales para admin y supervisores: roles, permisos y parámetros operativos.',
+    durationDetails:{
+      90:`<p>Configuraciones Menús Principales — Admin y Supervisores. Este espacio está dedicado exclusivamente a capacitación de administradores.</p><p><b>Los principales temas que abordaremos:</b></p><ul><li>Creación de usuarios</li><li>Creación de grupos y horarios comerciales</li><li>Estados de usuarios</li><li>Creación de tipificaciones</li><li>Creación de respuestas rápidas y de fuera de horario</li><li>Creación de plantillas</li></ul><p><b>¿Quiénes deben asistir?</b><br>Exclusivamente roles administrativos · Líderes de Equipo (opcional)</p><p class="details-note">Es vital que el rol de implementador esté presente. Para los demás roles administrativos es opcional.</p>`,
+      60:`<p>Este espacio está diseñado como un refuerzo de conocimientos para roles administrativos, enfocado en optimizar el uso de la plataforma en su gestión diaria.</p><p><b>Principales temas que abordaremos:</b></p><ul><li>Gestión de usuarios</li><li>Tipificaciones</li><li>Creación de respuestas rápidas</li><li>Creación de plantillas</li><li>Módulo de seguimiento</li><li>Bandejas, vistas y filtros</li></ul><p><b>¿Quiénes deben asistir?</b><br>Rol administrativo (especialmente implementador) · Líderes de equipo (opcional)</p><p class="details-note">Es fundamental la participación del rol de implementador. Para los demás roles administrativos, la asistencia es opcional.</p>`,
+    },
+  },
+  {
+    id:'agentes', name:'Agentes', audience:'Agente', icon:'user', durations:[90,60],
+    description:'Sesión enfocada en el uso de Atom desde la perspectiva del asesor/agente. Cubre recepción, gestión y cierre de conversaciones.',
+    durationDetails:{
+      90:`<p>Sesión Enfocada al uso de Atom de cara al asesor/agente. Este espacio está dedicado exclusivamente a capacitación de asesores comerciales y de servicio.</p><p><b>Los principales temas que abordaremos:</b></p><ul><li>Bandejas &amp; Vistas</li><li>Importancia de los estados online/offline</li><li>Gestión de conversaciones</li><li>Tipificaciones</li><li>Seguimiento de conversaciones</li><li>Uso de plantillas individuales</li><li>Creación de conversaciones</li></ul><p><b>¿Quiénes deben asistir?</b><br>Rol de agente · Rol de Supervisor</p><p class="details-note">Recomendamos haber validado que los agentes ya tengan acceso a <a href="https://app.atomchat.io/" target="_blank">app.atomchat.io</a>. Para los roles de administrador es opcional pues no se abordarán características de configuración.</p>`,
+      60:`<p>Este espacio está diseñado como un refuerzo de conocimientos para asesores comerciales y de servicio, enfocado en optimizar el uso de la plataforma en su gestión diaria.</p><p><b>Durante la sesión abordaremos temas clave como:</b></p><ul><li>Bandejas y vistas</li><li>Importancia de los estados (online/offline)</li><li>Gestión de conversaciones</li><li>Tipificaciones</li><li>Seguimiento de conversaciones</li><li>Uso de plantillas individuales</li><li>Creación de conversaciones</li></ul><p><b>¿Quiénes deben asistir?</b><br>Rol de agente · Rol de supervisor</p>`,
+    },
+  },
+];
+const MOCK_TRAINERS = [
+  { id:'trainer-1', name:'Trainer Uno',  title:'Customer Success Manager', timezone:'America/Mexico_City', avatar:null, availability:{ weekdays:[1,2,3,4,5] } },
+  { id:'trainer-2', name:'Trainer Dos',  title:'Solutions Engineer',       timezone:'America/Bogota',      avatar:null, availability:{ weekdays:[1,2,3,4,5] } },
+];
+const MOCK_COMPANIES = [
+  { name:'Empresa Demo SA', atomId:'AT-1001', attioId:'mock-1' },
+  { name:'Grupo Comercial Beta', atomId:'AT-1002', attioId:'mock-2' },
+  { name:'Servicios Alfa SRL', atomId:'AT-1003', attioId:'mock-3' },
+];
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  updateProgress('topic');
+  const [topics, trainers] = await Promise.all([fetchJSON('/api/booking-topics', MOCK_TOPICS), fetchJSON('/api/booking-trainers', MOCK_TRAINERS)]);
+  S.topics = topics;
+  S.trainers = trainers;
+  renderTopics();
+  renderCal();
+  renderIcons();
+}
+
+async function fetchJSON(url, fallback) {
+  try { const r = await fetch(url); if (r.ok) return r.json(); } catch {}
+  return fallback;
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const STEPS = ['topic', 'duration', 'schedule', 'info', 'confirm'];
+
+function goTo(step) {
+  STEPS.forEach(s => {
+    document.getElementById('panel-' + s).classList.toggle('active', s === step);
+  });
+  updateProgress(step);
+  if (step === 'info') renderSummaryBar();
+}
+
+function renderIcons() {
+  if (window.lucide) lucide.createIcons();
+}
+
+function updateProgress(current) {
+  const hasDuration = S.selectedTopic?.durations?.length > 1;
+  const steps = [
+    { key: 'topic',    label: 'Agenda' },
+    { key: 'duration', label: 'Duración', skip: !hasDuration },
+    { key: 'schedule', label: 'Fecha y hora' },
+    { key: 'info',     label: 'Confirmación' },
+  ].filter(s => !s.skip);
+
+  const ci = steps.findIndex(s => s.key === current);
+
+  let html = '<div class="stepper">';
+  steps.forEach((step, i) => {
+    const isDone = i < ci;
+    const isActive = i === ci;
+    const nodeClass = isDone ? 'done' : isActive ? 'active' : 'future';
+    const stepClass = isDone ? 'done' : isActive ? 'active' : '';
+    const nodeContent = isDone
+      ? '<i data-lucide="check"></i>'
+      : `<span>${i + 1}</span>`;
+
+    html += `<div class="stepper-step ${stepClass}">
+      <div class="stepper-node ${nodeClass}">${nodeContent}</div>
+      <div class="stepper-label">${step.label}</div>
+    </div>`;
+
+    if (i < steps.length - 1) {
+      html += `<div class="stepper-connector ${isDone ? 'done' : ''}"></div>`;
+    }
+  });
+  html += '</div>';
+  document.getElementById('progressBar').innerHTML = html;
+  renderIcons();
+}
+
+function advanceFromTopic() {
+  if (!S.selectedTopic) return;
+  if (S.selectedTopic.durations.length === 1) {
+    S.selectedDuration = S.selectedTopic.durations[0];
+    goTo('schedule');
+  } else {
+    renderDurationStep();
+    goTo('duration');
+  }
+}
+
+function backFromSchedule() {
+  if (S.selectedTopic?.durations?.length > 1) goTo('duration');
+  else goTo('topic');
+}
+
+// ── Tooltip ──────────────────────────────────────────────────────────────────
+const _tip = document.getElementById('tooltip');
+let _tipTimeout;
+function showTip(html, el) {
+  clearTimeout(_tipTimeout);
+  _tip.innerHTML = html;
+  _tip.classList.add('visible');
+  // position after paint so offsetHeight is accurate
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect();
+    let top = r.bottom + 8;
+    let left = r.left;
+    if (left + 316 > window.innerWidth - 8) left = window.innerWidth - 324;
+    if (top + _tip.offsetHeight > window.innerHeight - 8) top = r.top - _tip.offsetHeight - 8;
+    _tip.style.top = Math.max(8, top) + 'px';
+    _tip.style.left = Math.max(8, left) + 'px';
+  });
+}
+function showTipFor(id, el) {
+  const t = S.topics.find(x => x.id === id);
+  if (!t) return;
+  const html = getTopicHtml(t, null);
+  const intro = getFirstParagraph(html);
+  const hasMore = getRestHtml(html).length > 0;
+  const hint = hasMore ? '<p style="color:oklch(0.75 0.02 255);font-size:10px;margin-top:5px;font-style:italic">Selecciona para ver los temas</p>' : '';
+  showTip(intro + hint, el);
+}
+function hideTip() {
+  _tipTimeout = setTimeout(() => _tip.classList.remove('visible'), 80);
+}
+
+// ── Topic Banner ──────────────────────────────────────────────────────────────
+function getTopicHtml(t, duration) {
+  if (duration && t.durationDetails?.[duration]) return t.durationDetails[duration];
+  return t.details || `<p>${t.description}</p>`;
+}
+
+function getFirstParagraph(html) {
+  const m = html.match(/<p[^>]*>[\s\S]*?<\/p>/);
+  return m ? m[0] : html;
+}
+
+function getRestHtml(html) {
+  const m = html.match(/<p[^>]*>[\s\S]*?<\/p>([\s\S]*)/);
+  return m ? m[1].trim() : '';
+}
+
+function makeBannerHtml(t, duration, uid) {
+  const html = getTopicHtml(t, duration);
+  const intro = getFirstParagraph(html);
+  const rest = getRestHtml(html);
+  const cid = 'bc-' + uid;
+  const bid = 'bt-' + uid;
+  return `
+    <div class="topic-banner">
+      <div class="topic-banner-name">${t.name}</div>
+      <div class="topic-banner-desc">${intro}</div>
+      ${rest ? `
+        <div class="banner-collapse" id="${cid}">${rest}</div>
+        <button class="banner-toggle" id="${bid}" onclick="toggleBannerCollapse('${cid}','${bid}')">
+          <i data-lucide="chevron-down"></i> Ver temas
+        </button>` : ''}
+    </div>`;
+}
+
+function toggleBannerCollapse(cid, bid) {
+  const el = document.getElementById(cid);
+  const btn = document.getElementById(bid);
+  const open = el.classList.toggle('open');
+  btn.classList.toggle('open', open);
+  btn.innerHTML = open
+    ? '<i data-lucide="chevron-up"></i> Ocultar'
+    : '<i data-lucide="chevron-down"></i> Ver temas';
+  renderIcons();
+}
+
+function renderTopicBanner() {
+  const t = S.selectedTopic;
+  if (!t) return;
+  const durEl = document.getElementById('topicBannerDuration');
+  if (durEl) durEl.innerHTML = makeBannerHtml(t, null, 'dur');
+  const schEl = document.getElementById('topicBannerSchedule');
+  if (schEl) schEl.innerHTML = makeBannerHtml(t, S.selectedDuration, 'sch');
+  renderIcons();
+}
+
+function updateScheduleBanner() {
+  const t = S.selectedTopic;
+  if (!t) return;
+  const schEl = document.getElementById('topicBannerSchedule');
+  if (schEl) schEl.innerHTML = makeBannerHtml(t, S.selectedDuration, 'sch');
+  renderIcons();
+}
+
+// ── Step: Topic ───────────────────────────────────────────────────────────────
+function renderTopics() {
+  document.getElementById('topicGrid').innerHTML = S.topics.map(t => `
+    <div class="topic-card" onclick="selectTopic('${t.id}', this)" data-id="${t.id}"
+         onmouseenter="showTipFor('${t.id}', this)"
+         onmouseleave="hideTip()">
+      <div class="topic-card-header">
+        ${t.icon ? `<div class="topic-icon"><i data-lucide="${t.icon}"></i></div>` : ''}
+        ${t.audience ? `<span class="topic-audience">${t.audience}</span>` : ''}
+      </div>
+      <div class="topic-card-name">${t.name}</div>
+      <div class="topic-meta">
+        <div class="meta-row">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${t.durations.length > 1 ? t.durations.join(' ó ') + ' min' : t.durations[0] + ' min'}
+        </div>
+      </div>
+      <div class="topic-desc">${t.description}</div>
+    </div>
+  `).join('');
+  renderIcons();
+}
+
+function selectTopic(id, el) {
+  S.selectedTopic = S.topics.find(t => t.id === id);
+  S.selectedDuration = S.selectedTopic.durations.length === 1 ? S.selectedTopic.durations[0] : null;
+  document.querySelectorAll('.topic-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.selectedDate = null; S.selectedSlotISO = null; S.selectedTrainerId = null; S.availByTrainer = [];
+  renderTopicBanner();
+  setTimeout(advanceFromTopic, 220);
+}
+
+// ── Step: Duration ────────────────────────────────────────────────────────────
+const DUR_TYPES = { 90: { label: 'Básico', hint: '90 min' }, 60: { label: 'Refuerzo', hint: '60 min' } };
+
+function renderDurationStep() {
+  document.getElementById('durSub').textContent = 'Selecciona el tipo de Training para esta sesión.';
+  document.getElementById('durRow').innerHTML = S.selectedTopic.durations.map(d => {
+    const { label, hint } = DUR_TYPES[d] || { label: d + ' min', hint: '' };
+    return `
+      <div class="dur-btn ${S.selectedDuration === d ? 'selected' : ''}" onclick="selectDur(${d}, this)">
+        <div class="dur-mins">${label}</div>
+        <div class="dur-label">${hint}</div>
+      </div>`;
+  }).join('');
+}
+
+function selectDur(mins, el) {
+  S.selectedDuration = mins;
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  S.selectedSlotISO = null;
+  updateScheduleBanner();
+  setTimeout(() => goTo('schedule'), 220);
+}
+
+// ── Step: Schedule ────────────────────────────────────────────────────────────
+function calNav(dir) {
+  S.calMonth += dir;
+  if (S.calMonth < 0) { S.calMonth = 11; S.calYear--; }
+  if (S.calMonth > 11) { S.calMonth = 0; S.calYear++; }
+  renderCal();
+}
+
+function renderCal() {
+  const { calYear: y, calMonth: m, selectedDate, trainers, selectedTopic } = S;
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('calMonthLabel').textContent = `${months[m]} ${y}`;
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const first = new Date(y, m, 1);
+  const last  = new Date(y, m+1, 0);
+  const startDow = (first.getDay() + 6) % 7;
+
+  // Allowed weekdays = union of all trainers' weekdays
+  const allowed = new Set(S.trainers.flatMap(t => t.availability?.weekdays || []));
+
+  let html = ['Lu','Ma','Mi','Ju','Vi','Sa','Do'].map(d => `<div class="cal-dh">${d}</div>`).join('');
+  for (let i = 0; i < startDow; i++) html += '<div class="cal-d"></div>';
+
+  for (let d = 1; d <= last.getDate(); d++) {
+    const dt = new Date(y, m, d);
+    const dow = dt.getDay(); // 0=Sun
+    const iso = fmtDate(dt);
+    const past = dt < today;
+    const avail = !past && allowed.has(dow);
+    const sel = iso === selectedDate;
+    const isToday = iso === fmtDate(today);
+    const cls = ['cal-d', avail?'avail':'', past?'past':'', sel?'sel':'', isToday&&!sel?'today':''].filter(Boolean).join(' ');
+    html += `<div class="${cls}" ${avail ? `onclick="selectDate('${iso}', this)"` : ''}>${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+async function selectDate(iso, el) {
+  S.selectedDate = iso;
+  S.selectedSlotISO = null;
+  S.selectedTrainerId = null;
+  document.querySelectorAll('.cal-d').forEach(d => d.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('nextToInfo').disabled = true;
+  await loadAvailability();
+}
+
+async function loadAvailability() {
+  const panel = document.getElementById('slotsPanel');
+  panel.innerHTML = '<div class="loading-row"><i data-lucide="loader-2" style="width:16px;height:16px;animation:spin .7s linear infinite"></i> Buscando horarios disponibles…</div>';
+  renderIcons();
+
+  // Call slots API for each trainer in parallel
+  const results = await Promise.all(
+    S.trainers.map(async (trainer) => {
+      const url = `/api/booking-slots?trainerId=${trainer.id}&date=${S.selectedDate}&duration=${S.selectedDuration}`;
+      try {
+        const r = await fetch(url);
+        if (r.ok) {
+          const data = await r.json();
+          return { trainer, slots: data.slots || [] };
+        }
+      } catch {}
+      // Mock fallback: generate slots if API unavailable
+      return { trainer, slots: mockSlots(S.selectedDate, S.selectedDuration) };
+    })
+  );
+
+  S.availByTrainer = results;
+  S.trainerFilter = 'all';
+  renderSlots();
+}
+
+function renderSlots() {
+  const panel = document.getElementById('slotsPanel');
+  const trainersWithSlots = S.availByTrainer.filter(x => x.slots.length > 0);
+
+  if (!trainersWithSlots.length) {
+    panel.innerHTML = '<div class="slots-empty">Sin disponibilidad para este día.<br>Prueba seleccionando otra fecha.</div>';
+    return;
+  }
+
+  // Build merged slots view
+  const allSlotsMap = {};
+  for (const { trainer, slots } of S.availByTrainer) {
+    for (const iso of slots) {
+      if (!allSlotsMap[iso]) allSlotsMap[iso] = [];
+      allSlotsMap[iso].push(trainer);
+    }
+  }
+  const allSlotsISO = Object.keys(allSlotsMap).sort();
+
+  // Filtered slots based on trainer filter
+  const filtered = S.trainerFilter === 'all'
+    ? allSlotsISO
+    : (S.availByTrainer.find(x => x.trainer.id === S.trainerFilter)?.slots || []);
+
+  // Trainer filter (tab strip) + timezone
+  const filterHtml = `
+    <div class="trainer-filter">
+      <button class="tf-btn ${S.trainerFilter==='all'?'active':''}" onclick="setFilter('all')">Cualquiera</button>
+      ${S.trainers.map(t => `<button class="tf-btn ${S.trainerFilter===t.id?'active':''}" onclick="setFilter('${t.id}')">${t.name.split(' ')[0]}</button>`).join('')}
+    </div>
+    <div class="slots-tz">
+      <i data-lucide="globe" style="width:12px;height:12px;flex-shrink:0"></i>
+      ${S.tz.replace(/_/g,' ')}
+    </div>
+  `;
+
+  if (!filtered.length) {
+    panel.innerHTML = filterHtml + '<div class="slots-empty">Sin horarios disponibles para este capacitador.<br>Prueba con "Cualquiera" o elige otra fecha.</div>';
+    return;
+  }
+
+  const slotsHtml = filtered.map(iso => {
+    const time = new Date(iso).toLocaleTimeString('es-MX', { timeZone: S.tz, hour:'2-digit', minute:'2-digit', hour12:true });
+    const availableTrainers = allSlotsMap[iso] || [];
+    const trainerInfo = S.trainerFilter === 'all' && S.trainers.length > 1
+      ? `<div class="slot-trainer">${availableTrainers.map(t => initials(t.name)).join(' / ')}</div>`
+      : '';
+    const sel = iso === S.selectedSlotISO;
+    return `<button class="slot-btn ${sel?'sel':''}" onclick="selectSlot('${iso}', this)">
+      <div class="slot-time">${time}</div>${trainerInfo}
+    </button>`;
+  }).join('');
+
+  panel.innerHTML = filterHtml + `<div class="slots-grid">${slotsHtml}</div>`;
+  renderIcons();
+}
+
+function setFilter(id) {
+  S.trainerFilter = id;
+  renderSlots();
+}
+
+function selectSlot(iso, el) {
+  S.selectedSlotISO = iso;
+  // Assign trainer: if filter is a specific trainer, use them; else pick first available
+  if (S.trainerFilter !== 'all') {
+    S.selectedTrainerId = S.trainerFilter;
+  } else {
+    const withCapacity = S.availByTrainer.filter(x => x.slots.includes(iso));
+    withCapacity.sort((a, b) => b.slots.length - a.slots.length);
+    S.selectedTrainerId = withCapacity[0]?.trainer.id || null;
+  }
+  document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('nextToInfo').disabled = false;
+}
+
+// ── Step: Info ────────────────────────────────────────────────────────────────
+function renderSummaryBar() {
+  const { selectedTopic, selectedDuration, selectedSlotISO, selectedTrainerId, trainers, tz } = S;
+  const trainer = trainers.find(t => t.id === selectedTrainerId);
+  const slotLocal = selectedSlotISO
+    ? cap(new Date(selectedSlotISO).toLocaleString('es-MX', { timeZone: tz, weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit', hour12:true }))
+    : '—';
+  const durType = selectedDuration ? (DUR_TYPES[selectedDuration]?.label || selectedDuration + ' min') : '—';
+  const durHint = selectedDuration ? ` · ${selectedDuration} min` : '';
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="sum-topic">
+      ${selectedTopic?.icon ? `<div class="sum-icon"><i data-lucide="${selectedTopic.icon}"></i></div>` : ''}
+      <span class="sum-topic-name">${selectedTopic?.name || '—'}</span>
+      ${selectedTopic?.audience ? `<span class="sum-audience">${selectedTopic.audience}</span>` : ''}
+    </div>
+    <div class="sum-meta">
+      <div class="sum-item"><span class="sum-label">Tipo</span><span class="sum-val">${durType}${durHint}</span></div>
+      <div class="sum-item"><span class="sum-label">Fecha y hora</span><span class="sum-val">${slotLocal}</span></div>
+      ${trainer ? `<div class="sum-item"><span class="sum-label">Capacitador</span><span class="sum-val">${trainer.name}</span></div>` : ''}
+    </div>
+  `;
+  renderIcons();
+}
+
+
+// ── Attio company search ──────────────────────────────────────────────────────
+let searchTimer = null;
+async function onEmpresaInput(val) {
+  S.empresa = val;
+  S.atomId = '';
+  S.attioCompanyId = null;
+  document.getElementById('f-atomId').value = '';
+  clearTimeout(searchTimer);
+  const box = document.getElementById('searchResults');
+  if (val.trim().length < 2) { box.classList.remove('open'); return; }
+  searchTimer = setTimeout(async () => {
+    const results = await fetchJSON(`/api/attio-company-search?q=${encodeURIComponent(val.trim())}`, [])
+      .catch(() => MOCK_COMPANIES.filter(c => c.name.toLowerCase().includes(val.toLowerCase())));
+    if (!results.length) {
+      box.innerHTML = '<div class="search-no-results">Sin resultados en Attio — completa manualmente</div>';
+    } else {
+      box.innerHTML = results.map((c, i) => `
+        <div class="search-result" onclick="selectCompany(${i})" data-i="${i}">
+          <span class="search-result-name">${c.name}</span>
+          ${c.atomId ? `<span class="search-result-id">${c.atomId}</span>` : ''}
+        </div>
+      `).join('');
+      box._results = results;
+    }
+    box.classList.add('open');
+  }, 280);
+}
+
+function selectCompany(i) {
+  const box = document.getElementById('searchResults');
+  const c = box._results?.[i];
+  if (!c) return;
+  S.empresa = c.name;
+  S.atomId = c.atomId || '';
+  S.attioCompanyId = c.attioId || null;
+  document.getElementById('f-empresa').value = c.name;
+  document.getElementById('f-atomId').value = c.atomId || '';
+  box.classList.remove('open');
+}
+
+function closeSearchAfterDelay() {
+  setTimeout(() => document.getElementById('searchResults').classList.remove('open'), 200);
+}
+
+// ── Invitados chip input ──────────────────────────────────────────────────────
+function onChipKeydown(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addInvitado(e.target.value.trim().replace(/,$/,''));
+  } else if (e.key === 'Backspace' && !e.target.value && S.invitados.length) {
+    removeInvitado(S.invitados.length - 1);
+  }
+}
+
+function addInvitado(email) {
+  if (!email || !email.includes('@')) return;
+  if (S.invitados.includes(email)) return;
+  S.invitados.push(email);
+  document.getElementById('chipInput').value = '';
+  renderChips();
+}
+
+function removeInvitado(i) {
+  const removed = S.invitados[i];
+  S.invitados.splice(i, 1);
+  if (removed === document.getElementById('f-email').value.trim()) {
+    S.incluirSolicitante = false;
+    syncAgregarme();
+  }
+  renderChips();
+}
+
+function renderChips() {
+  const wrap = document.getElementById('chipsWrap');
+  const input = document.getElementById('chipInput');
+  wrap.innerHTML = '';
+  S.invitados.forEach((email, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = `${email}<button class="chip-del" onclick="removeInvitado(${i})">×</button>`;
+    wrap.appendChild(chip);
+  });
+  wrap.appendChild(input);
+  input.focus();
+}
+
+function agregarme() {
+  const email = document.getElementById('f-email').value.trim();
+  const btn = document.getElementById('btnAgregarme');
+  if (!S.incluirSolicitante) {
+    if (!email || !email.includes('@')) return;
+    S.incluirSolicitante = true;
+    addInvitado(email);
+    btn.className = 'btn-agregarme added';
+    btn.innerHTML = '✓ Agregado a la sesión — <span style="text-decoration:underline;font-weight:400">Quitar</span>';
+  } else {
+    S.incluirSolicitante = false;
+    const i = S.invitados.indexOf(email);
+    if (i !== -1) { S.invitados.splice(i, 1); renderChips(); }
+    syncAgregarme();
+  }
+}
+
+function selectPerfil(val, el) {
+  S.perfil = val;
+  document.querySelectorAll('.perfil-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function toggleMultiselect() {
+  const dd = document.getElementById('multiselectDropdown');
+  const trigger = document.getElementById('multiselectTrigger');
+  const open = dd.classList.toggle('open');
+  trigger.classList.toggle('open', open);
+  if (open) renderIcons();
+}
+
+function onTopicoChange(cb) {
+  if (cb.checked) {
+    if (!S.topicos.includes(cb.value)) S.topicos.push(cb.value);
+  } else {
+    S.topicos = S.topicos.filter(t => t !== cb.value);
+  }
+  renderTopicsChips();
+}
+
+function renderTopicsChips() {
+  const label = document.getElementById('multiselectLabel');
+  const chips = document.getElementById('topicsChips');
+  if (!S.topicos.length) {
+    label.textContent = 'Selecciona los tópicos a trabajar…';
+    label.style.color = '';
+    chips.innerHTML = '';
+    return;
+  }
+  label.textContent = `${S.topicos.length} tópico${S.topicos.length > 1 ? 's' : ''} seleccionado${S.topicos.length > 1 ? 's' : ''}`;
+  label.style.color = 'var(--navy)';
+  chips.innerHTML = S.topicos.map((t, i) => `<span class="chip">${t}<button class="chip-del" onclick="removeTopico(${i})">×</button></span>`).join('');
+}
+
+function removeTopico(i) {
+  const val = S.topicos[i];
+  S.topicos.splice(i, 1);
+  const cb = document.querySelector(`#multiselectDropdown input[value="${CSS.escape(val)}"]`);
+  if (cb) cb.checked = false;
+  renderTopicsChips();
+}
+
+function syncAgregarme() {
+  if (!S.incluirSolicitante) return;
+  document.getElementById('btnAgregarme').className = 'btn-agregarme';
+  document.getElementById('btnAgregarme').innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Agregarme a la sesión`;
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────────
+async function submitBooking() {
+  const empresa  = document.getElementById('f-empresa').value.trim();
+  const atomId   = document.getElementById('f-atomId').value.trim();
+  const nombre   = document.getElementById('f-nombre').value.trim();
+  const email    = document.getElementById('f-email').value.trim();
+  const casoUso  = document.getElementById('f-casoUso').value.trim();
+  const notas    = document.getElementById('f-notas').value.trim();
+  const errEl    = document.getElementById('formError');
+  errEl.innerHTML = '';
+
+  if (!empresa)                                return errEl.innerHTML = '<div class="error-banner">Completa el nombre de la empresa.</div>';
+  if (!S.perfil)                               return errEl.innerHTML = '<div class="error-banner">Selecciona el perfil del asistente.</div>';
+  if (!S.topicos.length)                       return errEl.innerHTML = '<div class="error-banner">Selecciona al menos un tópico a cubrir.</div>';
+  if (!casoUso)                                return errEl.innerHTML = '<div class="error-banner">Describe el caso de uso de la sesión.</div>';
+
+  const pending = document.getElementById('chipInput').value.trim();
+  if (pending && pending.includes('@')) addInvitado(pending);
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.textContent = 'Procesando…';
+
+  const payload = {
+    topicId: S.selectedTopic.id,
+    trainerId: S.selectedTrainerId,
+    slotISO: S.selectedSlotISO,
+    duration: S.selectedDuration,
+    empresa, atomId,
+    attioCompanyId: S.attioCompanyId,
+    solicitante: { nombre, email },
+    perfil: S.perfil,
+    topicos: S.topicos,
+    casoUso,
+    invitados: S.invitados,
+    notas,
+  };
+
+  try {
+    const r = await fetch('/api/booking-create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    let data = {};
+    if (r.ok) data = await r.json();
+
+    const links = [];
+    if (data.eventLink) links.push(`<a class="link-btn link-gcal" href="${data.eventLink}" target="_blank">📅 Ver en Google Calendar</a>`);
+    if (data.taskUrl)   links.push(`<a class="link-btn link-asana" href="${data.taskUrl}" target="_blank">✓ Ver en Asana</a>`);
+    if (!links.length)  links.push('<span style="color:#64748b;font-size:13px">⚙️ Modo demo — las integraciones se activarán al configurar las credenciales.</span>');
+    document.getElementById('confLinks').innerHTML = links.join('');
+    goTo('confirm');
+  } catch {
+    document.getElementById('confLinks').innerHTML = '<span style="color:#64748b;font-size:13px">⚙️ Modo demo</span>';
+    goTo('confirm');
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmtDate(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function pad(n) { return String(n).padStart(2,'0'); }
+function initials(name) { return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function mockSlots(dateStr, durMins) {
+  const slots = [];
+  for (let h = 9; h < 17; h++) {
+    const utcH = (h + 6) % 24;
+    slots.push(`${dateStr}T${pad(utcH)}:00:00.000Z`);
+    if (slots.length >= 7) break;
+  }
+  return slots;
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('topicsWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('multiselectDropdown')?.classList.remove('open');
+    document.getElementById('multiselectTrigger')?.classList.remove('open');
+  }
+});
+
+init();
+</script>
+</body>
+</html>
