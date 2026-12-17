@@ -4,3 +4,9 @@ node_modules
 .vercel
 
 .vercel
+
+.claude/
+.agents/
+*-log.json
+analysis_results.json
+skills-lock.json
